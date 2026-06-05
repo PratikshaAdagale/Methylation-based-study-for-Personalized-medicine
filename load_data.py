@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 from pymongo import MongoClient
 
-MONGODB_URI = os.environ.get('MONGODB_URI', 'mongodb://localhost:27017')
+mongodb+srv://PratikshaAdagale:Pratu%233754@cluster0.lcdmdqw.mongodb.net/healthcare_dashboard?retryWrites=true&w=majority&appName=Cluster0
 
 COLUMN_NAMES = [
     "age", "sex", "cp", "trestbps", "chol", "fbs",
