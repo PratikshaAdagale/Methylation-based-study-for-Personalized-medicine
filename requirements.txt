@@ -3,3 +3,4 @@ pymongo>=4.6.0
 pandas>=2.0.0
 numpy>=1.26.0
 dnspython>=2.6.0
+gunicorn>=23.0.0
