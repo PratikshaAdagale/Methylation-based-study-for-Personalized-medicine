@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Heart Disease — Healthcare Dashboard{% endblock %}
+{% block page_title %}Heart Disease Dataset{% endblock %}
+
+{% block content %}
+<p class="text-muted mb-4" style="font-size:.85rem;">
+  Combined Cleveland + Virginia UCI Heart Disease dataset — {{ total }} total records.
+</p>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-gender-ambiguous"></i> By Sex</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="sexChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-bar-chart-fill"></i> Chest Pain Type</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="cpChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-bar-chart-steps"></i> Feature Averages by Outcome</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="featureChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Patient Records Table -->
+<div class="data-table-card mb-4">
+  <div class="data-table-header">
+    <h5><i class="bi bi-table me-2 text-danger"></i>Patient Records</h5>
+    <span class="pagination-info">
+      Page {{ page }} of {{ total_pages }} &mdash; {{ total }} total records
+    </span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Age</th>
+          <th>Sex</th>
+          <th title="Chest Pain Type">CP</th>
+          <th title="Resting Blood Pressure">Trestbps</th>
+          <th title="Serum Cholesterol">Chol</th>
+          <th title="Fasting Blood Sugar > 120">FBS</th>
+          <th title="Resting ECG">Restecg</th>
+          <th title="Max Heart Rate">Thalach</th>
+          <th title="Exercise Induced Angina">Exang</th>
+          <th title="ST Depression">Oldpeak</th>
+          <th>Slope</th>
+          <th title="Major Vessels">CA</th>
+          <th>Thal</th>
+          <th>Source</th>
+          <th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set row_start = (page - 1) * 20 %}
+        {% for r in records %}
+        <tr>
+          <td class="text-muted" style="font-size:.75rem;">{{ row_start + loop.index }}</td>
+          <td>{{ r.age | int }}</td>
+          <td>{{ 'Male' if r.sex == 1 else 'Female' }}</td>
+          <td title="{% if r.cp == 1 %}Typical Angina{% elif r.cp == 2 %}Atypical Angina{% elif r.cp == 3 %}Non-Anginal Pain{% else %}Asymptomatic{% endif %}">
+            {{ r.cp | int }}
+          </td>
+          <td>{{ r.trestbps | int }}</td>
+          <td>{{ r.chol | int }}</td>
+          <td>{{ 'Yes' if r.fbs == 1 else 'No' }}</td>
+          <td>{{ r.restecg | int }}</td>
+          <td>{{ r.thalach | int }}</td>
+          <td>{{ 'Yes' if r.exang == 1 else 'No' }}</td>
+          <td>{{ r.oldpeak }}</td>
+          <td>{{ r.slope | int }}</td>
+          <td>{{ r.ca | int }}</td>
+          <td>{{ r.thal | int }}</td>
+          <td>
+            <span class="badge fw-normal
+              {% if r.source == 'Cleveland' %}bg-primary{% else %}bg-secondary{% endif %}">
+              {{ r.source }}
+            </span>
+          </td>
+          <td>
+            {% if r.target == 1 %}
+              <span class="badge badge-disease rounded-pill">Disease</span>
+            {% else %}
+              <span class="badge badge-healthy rounded-pill">Healthy</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="16" class="text-center text-muted py-4">No records found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div class="d-flex justify-content-between align-items-center px-4 py-3"
+       style="border-top:1px solid var(--border);">
+    <span class="pagination-info">
+      Showing {{ (page - 1) * 20 + 1 }}–{{ [(page * 20), total] | min }}
+      of {{ total }} patients
+    </span>
+    <div class="d-flex align-items-center gap-1">
+      <!-- First -->
+      {% if page > 1 %}
+        <a href="{{ url_for('heart_disease', page=1) }}"
+           class="btn btn-sm btn-outline-secondary" title="First">
+          <i class="bi bi-chevron-double-left"></i>
+        </a>
+        <a href="{{ url_for('heart_disease', page=page-1) }}"
+           class="btn btn-sm btn-outline-secondary" title="Previous">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      {% else %}
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-double-left"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-left"></i>
+        </button>
+      {% endif %}
+
+      <!-- Page numbers: show up to 5 around current -->
+      {% set pg_start = [1, page - 2] | max %}
+      {% set pg_end   = [total_pages + 1, page + 3] | min %}
+      {% if pg_start > 1 %}
+        <span class="px-1 text-muted">…</span>
+      {% endif %}
+      {% for p in range(pg_start, pg_end) %}
+        <a href="{{ url_for('heart_disease', page=p) }}"
+           class="btn btn-sm {{ 'btn-danger' if p == page else 'btn-outline-secondary' }}">
+          {{ p }}
+        </a>
+      {% endfor %}
+      {% if pg_end <= total_pages %}
+        <span class="px-1 text-muted">…</span>
+      {% endif %}
+
+      <!-- Next / Last -->
+      {% if page < total_pages %}
+        <a href="{{ url_for('heart_disease', page=page+1) }}"
+           class="btn btn-sm btn-outline-secondary" title="Next">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+        <a href="{{ url_for('heart_disease', page=total_pages) }}"
+           class="btn btn-sm btn-outline-secondary" title="Last">
+          <i class="bi bi-chevron-double-right"></i>
+        </a>
+      {% else %}
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-right"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-double-right"></i>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadCharts() {
+  // Sex distribution
+  const sd = await fetch('/api/heart/sex-distribution').then(r => r.json());
+  new Chart(document.getElementById('sexChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Male', 'Female'],
+      datasets: [
+        { label: 'Disease', data: [sd.male_pos, sd.female_pos],
+          backgroundColor: '#e63946', borderRadius: 4 },
+        { label: 'Healthy', data: [sd.male_neg, sd.female_neg],
+          backgroundColor: '#2a9d8f', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#f0f4f8' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Chest pain type
+  const cp = await fetch('/api/heart/cp-distribution').then(r => r.json());
+  new Chart(document.getElementById('cpChart'), {
+    type: 'bar',
+    data: {
+      labels: cp.labels,
+      datasets: [
+        { label: 'Disease',    data: cp.positives,
+          backgroundColor: '#e63946', borderRadius: 4 },
+        { label: 'No Disease', data: cp.totals.map((t, i) => t - cp.positives[i]),
+          backgroundColor: '#4361ee', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#f0f4f8' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Feature radar
+  const fs = await fetch('/api/heart/feature-stats').then(r => r.json());
+  const features = ['avg_age', 'avg_chol', 'avg_trestbps', 'avg_thalach', 'avg_oldpeak'];
+  const labels   = ['Age', 'Cholesterol', 'Trestbps', 'Max HR', 'Oldpeak'];
+  new Chart(document.getElementById('featureChart'), {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Heart Disease',
+          data: features.map(f => (fs.disease    || {})[f] || 0),
+          backgroundColor: 'rgba(230,57,70,.15)', borderColor: '#e63946',
+          pointBackgroundColor: '#e63946', borderWidth: 2 },
+        { label: 'Healthy',
+          data: features.map(f => (fs.no_disease || {})[f] || 0),
+          backgroundColor: 'rgba(42,157,143,.12)', borderColor: '#2a9d8f',
+          pointBackgroundColor: '#2a9d8f', borderWidth: 2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { r: { ticks: { font: { size: 10 } }, grid: { color: '#f0f4f8' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+loadCharts();
+</script>
+{% endblock %}

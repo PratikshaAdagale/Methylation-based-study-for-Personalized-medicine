@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}Stroke Data — Healthcare Dashboard{% endblock %}
+{% block page_title %}Stroke Dataset{% endblock %}
+
+{% block content %}
+<p class="text-muted mb-4" style="font-size:.85rem;">
+  Kaggle Healthcare Stroke Prediction dataset — {{ total }} total patient records.
+</p>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-gender-ambiguous"></i> By Gender</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="genderChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-exclamation-triangle-fill"></i> Risk Factors in Stroke Cases</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="riskChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-bar-chart-fill"></i> Smoking Status vs Stroke</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="smokingChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Patient Records Table -->
+<div class="data-table-card mb-4">
+  <div class="data-table-header">
+    <h5><i class="bi bi-table me-2" style="color:#f4a261"></i>Patient Records</h5>
+    <span class="pagination-info">
+      Page {{ page }} of {{ total_pages }} &mdash; {{ total }} total records
+    </span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>ID</th>
+          <th>Gender</th>
+          <th>Age</th>
+          <th>Hypertension</th>
+          <th>Heart Disease</th>
+          <th>Married</th>
+          <th>Work Type</th>
+          <th>Residence</th>
+          <th>Avg Glucose</th>
+          <th>BMI</th>
+          <th>Smoking</th>
+          <th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set row_start = (page - 1) * 20 %}
+        {% for r in records %}
+        <tr>
+          <td class="text-muted" style="font-size:.75rem;">{{ row_start + loop.index }}</td>
+          <td class="text-muted">{{ r.id }}</td>
+          <td>{{ r.gender }}</td>
+          <td>{{ r.age }}</td>
+          <td>
+            {% if r.hypertension == 1 %}
+              <span class="badge" style="background:rgba(230,57,70,.1);color:#e63946;">Yes</span>
+            {% else %}
+              <span class="text-muted">No</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.heart_disease == 1 %}
+              <span class="badge" style="background:rgba(230,57,70,.1);color:#e63946;">Yes</span>
+            {% else %}
+              <span class="text-muted">No</span>
+            {% endif %}
+          </td>
+          <td>{{ r.ever_married }}</td>
+          <td>{{ r.work_type }}</td>
+          <td>{{ r.Residence_type }}</td>
+          <td>
+            {% if r.avg_glucose_level %}
+              {{ '%.1f' | format(r.avg_glucose_level) }}
+            {% else %}N/A{% endif %}
+          </td>
+          <td>
+            {% if r.bmi %}
+              {{ '%.1f' | format(r.bmi) }}
+            {% else %}N/A{% endif %}
+          </td>
+          <td>{{ r.smoking_status }}</td>
+          <td>
+            {% if r.stroke == 1 %}
+              <span class="badge badge-disease rounded-pill">Stroke</span>
+            {% else %}
+              <span class="badge badge-healthy rounded-pill">No Stroke</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="13" class="text-center text-muted py-4">No records found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div class="d-flex justify-content-between align-items-center px-4 py-3"
+       style="border-top:1px solid var(--border);">
+    <span class="pagination-info">
+      Showing {{ (page - 1) * 20 + 1 }}–{{ [(page * 20), total] | min }}
+      of {{ total }} patients
+    </span>
+    <div class="d-flex align-items-center gap-1">
+      <!-- First / Prev -->
+      {% if page > 1 %}
+        <a href="{{ url_for('stroke', page=1) }}"
+           class="btn btn-sm btn-outline-secondary" title="First">
+          <i class="bi bi-chevron-double-left"></i>
+        </a>
+        <a href="{{ url_for('stroke', page=page-1) }}"
+           class="btn btn-sm btn-outline-secondary" title="Previous">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      {% else %}
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-double-left"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-left"></i>
+        </button>
+      {% endif %}
+
+      <!-- Page numbers -->
+      {% set pg_start = [1, page - 2] | max %}
+      {% set pg_end   = [total_pages + 1, page + 3] | min %}
+      {% if pg_start > 1 %}
+        <span class="px-1 text-muted">…</span>
+      {% endif %}
+      {% for p in range(pg_start, pg_end) %}
+        <a href="{{ url_for('stroke', page=p) }}"
+           class="btn btn-sm {{ 'btn-warning text-dark' if p == page else 'btn-outline-secondary' }}">
+          {{ p }}
+        </a>
+      {% endfor %}
+      {% if pg_end <= total_pages %}
+        <span class="px-1 text-muted">…</span>
+      {% endif %}
+
+      <!-- Next / Last -->
+      {% if page < total_pages %}
+        <a href="{{ url_for('stroke', page=page+1) }}"
+           class="btn btn-sm btn-outline-secondary" title="Next">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+        <a href="{{ url_for('stroke', page=total_pages) }}"
+           class="btn btn-sm btn-outline-secondary" title="Last">
+          <i class="bi bi-chevron-double-right"></i>
+        </a>
+      {% else %}
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-right"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" disabled>
+          <i class="bi bi-chevron-double-right"></i>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadCharts() {
+  // Gender distribution
+  const gd = await fetch('/api/stroke/gender-distribution').then(r => r.json());
+  new Chart(document.getElementById('genderChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Male', 'Female'],
+      datasets: [
+        { label: 'Stroke',    data: [gd.male_stroke, gd.female_stroke],
+          backgroundColor: '#f4a261', borderRadius: 4 },
+        { label: 'No Stroke', data: [gd.male_no,     gd.female_no],
+          backgroundColor: '#2a9d8f', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#f0f4f8' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Risk factors
+  const rf = await fetch('/api/stroke/risk-factors').then(r => r.json());
+  new Chart(document.getElementById('riskChart'), {
+    type: 'bar',
+    data: {
+      labels: rf.labels,
+      datasets: [{
+        label: 'Stroke Cases',
+        data: rf.values,
+        backgroundColor: ['#e63946', '#f4a261', '#e9c46a', '#4361ee', '#7209b7'],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { grid: { color: '#f0f4f8' } },
+        y: { grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Smoking
+  const sm = await fetch('/api/stroke/smoking-distribution').then(r => r.json());
+  new Chart(document.getElementById('smokingChart'), {
+    type: 'bar',
+    data: {
+      labels: sm.labels,
+      datasets: [
+        { label: 'Stroke',    data: sm.strokes,
+          backgroundColor: '#f4a261', borderRadius: 4 },
+        { label: 'No Stroke', data: sm.totals.map((t, i) => t - sm.strokes[i]),
+          backgroundColor: '#2a9d8f', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#f0f4f8' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+loadCharts();
+</script>
+{% endblock %}

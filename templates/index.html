@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Overview — Healthcare Dashboard{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center gap-3">
+      <div class="stat-icon red"><i class="bi bi-heart-fill"></i></div>
+      <div>
+        <div class="stat-label">Heart Records</div>
+        <div class="stat-value">{{ stats.heart_total }}</div>
+        <div class="stat-sub">Cleveland + Virginia</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center gap-3">
+      <div class="stat-icon teal"><i class="bi bi-activity"></i></div>
+      <div>
+        <div class="stat-label">Stroke Records</div>
+        <div class="stat-value">{{ stats.stroke_total }}</div>
+        <div class="stat-sub">Kaggle dataset</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center gap-3">
+      <div class="stat-icon yellow"><i class="bi bi-percent"></i></div>
+      <div>
+        <div class="stat-label">Heart Disease Rate</div>
+        <div class="stat-value">{{ stats.heart_rate }}%</div>
+        <div class="stat-sub">{{ stats.heart_positive }} of {{ stats.heart_total }} positive</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center gap-3">
+      <div class="stat-icon blue"><i class="bi bi-graph-up-arrow"></i></div>
+      <div>
+        <div class="stat-label">Stroke Rate</div>
+        <div class="stat-value">{{ stats.stroke_rate }}%</div>
+        <div class="stat-sub">{{ stats.stroke_positive }} of {{ stats.stroke_total }} positive</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-pie-chart-fill"></i> Heart Disease Outcome</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="heartTargetChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-pie-chart-fill"></i> Stroke Outcome</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="strokeTargetChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-database-fill"></i> Dataset Source</div>
+      <div class="chart-container" style="height:220px">
+        <canvas id="sourceChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-bar-chart-fill"></i> Heart Disease by Age Group</div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="heartAgeChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-bar-chart-fill"></i> Stroke by Age Group</div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="strokeAgeChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model Summary Banner -->
+<div class="row g-3">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-card-title"><i class="bi bi-cpu-fill"></i> ML Model Performance Summary</div>
+      <div class="row g-3 mt-1">
+        {% set models = [
+          ('Logistic Regression', 81.67, '#4361ee'),
+          ('Random Forest', 83.33, '#2a9d8f'),
+          ('SVM', 80.00, '#e9c46a'),
+          ('MLP Neural Net', 75.00, '#f4a261'),
+          ('CatBoost', 81.67, '#e63946'),
+        ] %}
+        {% for name, acc, color in models %}
+        <div class="col-sm-6 col-md-4 col-xl">
+          <div style="background:#f7f9fc;border-radius:8px;padding:14px;">
+            <div style="font-size:.78rem;font-weight:600;color:#1a2233;margin-bottom:8px;">{{ name }}</div>
+            <div style="font-size:1.4rem;font-weight:700;color:{{ color }};">{{ acc }}%</div>
+            <div class="metric-bar mt-2">
+              <div class="metric-bar-fill" style="width:{{ acc }}%;background:{{ color }};"></div>
+            </div>
+            <div style="font-size:.7rem;color:#8b9ab1;margin-top:4px;">Test Accuracy</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COLORS = {
+  red: '#e63946', teal: '#2a9d8f', blue: '#4361ee',
+  yellow: '#e9c46a', orange: '#f4a261', purple: '#7209b7'
+};
+
+async function loadCharts() {
+  // Heart target
+  const ht = await fetch('/api/heart/target-distribution').then(r=>r.json());
+  new Chart(document.getElementById('heartTargetChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ht.labels,
+      datasets: [{
+        data: ht.values,
+        backgroundColor: [COLORS.red, COLORS.teal],
+        borderWidth: 0,
+        hoverOffset: 6
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Stroke target
+  const strokeTotal = {{ stats.stroke_total }};
+  const strokePos = {{ stats.stroke_positive }};
+  new Chart(document.getElementById('strokeTargetChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Stroke', 'No Stroke'],
+      datasets: [{
+        data: [strokePos, strokeTotal - strokePos],
+        backgroundColor: [COLORS.orange, COLORS.teal],
+        borderWidth: 0, hoverOffset: 6
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Source distribution
+  const src = await fetch('/api/heart/source-distribution').then(r=>r.json());
+  const srcLabels = src.map(s=>s._id);
+  const srcCounts = src.map(s=>s.count);
+  const srcColors = [COLORS.blue, COLORS.purple];
+  new Chart(document.getElementById('sourceChart'), {
+    type: 'doughnut',
+    data: {
+      labels: srcLabels,
+      datasets: [{ data: srcCounts, backgroundColor: srcColors, borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Heart age
+  const ha = await fetch('/api/heart/age-distribution').then(r=>r.json());
+  new Chart(document.getElementById('heartAgeChart'), {
+    type: 'bar',
+    data: {
+      labels: ha.labels,
+      datasets: [
+        { label: 'No Disease', data: ha.totals.map((t,i)=>t - ha.positives[i]), backgroundColor: 'rgba(42,157,143,.7)', borderRadius: 4 },
+        { label: 'Heart Disease', data: ha.positives, backgroundColor: 'rgba(230,57,70,.75)', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#f0f4f8' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Stroke age
+  const sa = await fetch('/api/stroke/age-distribution').then(r=>r.json());
+  new Chart(document.getElementById('strokeAgeChart'), {
+    type: 'bar',
+    data: {
+      labels: sa.labels,
+      datasets: [
+        { label: 'No Stroke', data: sa.totals.map((t,i)=>t - sa.strokes[i]), backgroundColor: 'rgba(42,157,143,.7)', borderRadius: 4 },
+        { label: 'Stroke', data: sa.strokes, backgroundColor: 'rgba(244,162,97,.85)', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#f0f4f8' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+
+loadCharts();
+</script>
+{% endblock %}
